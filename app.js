@@ -3,14 +3,19 @@ const express = require("express");
 const path = require("path"); //??? what is this for
 const mongoose = require("mongoose");
 const ejsMate = require("ejs-mate");
-const catchAsync = require("./utils/catchAsync");
+const session = require('express-session')
 const ExpressError = require('./utils/ExpressError');
-const Campground = require("./models/campground"); // import model
 const methodOverride = require("method-override")
-const Joi = require('joi')
-const { campgroundSchema } = require('./schema.js')
+const flash = require('connect-flash')
+const passport = require('passport')
+const LocalStrategy = require('passport-local')
+const User = require('./models/user')
 
 const app = express();
+
+const userRoutes = require('./routes/users')
+const campgroundRoutes = require('./routes/campgrounds')
+const reviewRoutes = require('./routes/reviews')
 
 // get this from mongoose
 // use .then and .catch otherwise -> find out why
@@ -31,25 +36,56 @@ db.once("open", () => {
     console.log("Database connected");
 });
 
-// set up ejs-mate
-app.engine("ejs", ejsMate);
-
-// set up view engine
-app.set("view engine", "ejs");
+app.engine("ejs", ejsMate); // set up ejs-mate
+app.set("view engine", "ejs"); // set up view engine
 app.set("views", path.join(__dirname, "views"));
 
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
+app.use(express.static(path.join(__dirname, 'public')))
 
-const validateCampground = (req, res, next) => {
-    const {error} = campgroundSchema.validate(req.body)
-    if (error) {
-        const msg = error.details.map(el => el.message).join(',')
-        throw new ExpressError(msg, 400)
-    } else {
-        next()
+const sessionConfig = {
+    secret: 'thisshouldbeabettersecret',
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        httpOnly: true,
+        expires: Date.now() + 1000 * 60 * 60 * 24 * 7,
+        maxAge: 1000 * 60 * 60 * 24 * 7
     }
 }
+app.use(session(sessionConfig))
+app.use(flash())
+
+app.use(passport.initialize())
+app.use(passport.session())
+passport.use(new LocalStrategy(User.authenticate()))
+
+passport.serializeUser(User.serializeUser())
+passport.deserializeUser(User.deserializeUser())
+
+app.use((req, res, next) => {
+    res.locals.currentUser = req.user;
+    res.locals.success = req.flash('success');
+    res.locals.error = req.flash('error');
+    next()
+})
+
+app.get((req,res,next) => {
+    res.locals.success = req.flash('succes')
+    res.locals.error = req.flash('error')
+    next()
+})
+  
+app.get('/fakeuser', async(req,res)=>{
+    const user=new User({email: 'ba@gmail.com',username:'bob'});
+    const newUser = await User.register(user, 'chicken');
+    res.send(newUser);
+})
+
+app.use('/',userRoutes)
+app.use('/campgrounds', campgroundRoutes)
+app.use('/campgrounds/:id/reviews', reviewRoutes)
 
 // render home view
 // for initial testing/set-up, use res.send('Hello YelpCamp')
@@ -67,53 +103,6 @@ app.get("/makecampground", async (req, res) => {
     res.send(camp);
 });
 
-// listen to GET requests to /campgrounds
-// fetch campgrounds from MongoDB
-// uses Mongoose to query the database (find ({}) with empty filter returns all campgrounds from the campgrounds collection
-app.get("/campgrounds", catchAsync(async (req, res) => {
-    const campgrounds = await Campground.find({});
-    res.render("campgrounds/index", { campgrounds }); //passes campgrounds data to the template
-}));
-
-app.get("/campgrounds/new", (req, res) => {
-    res.render("campgrounds/new");
-});
-
-app.post("/campgrounds", validateCampground, catchAsync(async (req, res, next) => {
-    // if (!req.body.campground) throw new ExpressError('Invalid Campground Data', 400)
-    const campground = new Campground(req.body.campground);
-    await campground.save();
-    res.redirect(`/campgrounds/${campground._id}`);
-})
-);
-
-app.get("/campgrounds/:id", catchAsync(async (req, res) => {
-    const campground = await Campground.findById(req.params.id);
-    res.render("campgrounds/show", { campground });
-}));
-
-// set up edit page
-app.get("/campgrounds/:id/edit", catchAsync(async (req, res) => {
-    const campground = await Campground.findById(req.params.id);
-    res.render("campgrounds/edit", { campground });
-}));
-
-// update
-app.put("/campgrounds/:id", validateCampground, catchAsync(async (req, res) => {
-    const { id } = req.params;
-    const campground = await Campground.findByIdAndUpdate(id, {
-        ...req.body.campground,
-    });
-    res.redirect(`/campgrounds/${campground._id}`);
-}));
-
-// delete
-app.delete("/campgrounds/:id", catchAsync(async (req, res) => {
-    const { id } = req.params;
-    await Campground.findByIdAndDelete(id);
-    res.redirect("/campgrounds");
-}));
-
 // 404 for request url that we don't recognize
 // this will only run if nothing else matched first
 app.all(/(.*)/, (req, res, next) => {
@@ -127,6 +116,6 @@ app.use((err, req, res, next) => {
 });
 
 // set up listening portal at 3000
-app.listen(8080, () => {
-    console.log("Serving on port 8080");
+app.listen(3000, () => {
+    console.log("Serving on port 3000");
 });
