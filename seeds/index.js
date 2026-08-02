@@ -5,6 +5,7 @@
 //imports and setup
 const mongoose = require('mongoose');
 const Campground = require('../models/campground');
+require('../models/user');
 const cities = require ('./cities');
 const {places, descriptors} = require('./seedHelpers');
 
@@ -34,6 +35,7 @@ const seedDB = async () => {
         const random1000 = Math.floor(Math.random() * 1000);
         const price = Math.floor(Math.random() * 20) + 10;
         const camp = new Campground({
+            author: '6a6c210eb0876c126d0156f3',
             location: `${cities[random1000].city}, ${cities[random1000].state}`, // randome city state
             title: `${sample(descriptors)} ${sample(places)}`, // random combo of descriptor and place
             image: `https://picsum.photos/400?random=${Math.random()}`,
