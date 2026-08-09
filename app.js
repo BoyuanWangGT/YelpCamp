@@ -2,8 +2,6 @@ if (process.env.NODE_ENV !== "production") {
     require('dotenv').config()
 }
 
-console.log(process.env.SECRET)
-
 // set up express
 const express = require('express');
 const path = require('path'); //??? what is this for
@@ -23,10 +21,10 @@ const userRoutes = require('./routes/users')
 const campgroundRoutes = require('./routes/campgrounds')
 const reviewRoutes = require('./routes/reviews')
 
-// get this from mongoose
-// use .then and .catch otherwise -> find out why
+const dbUrl = process.env.DB_URL || "mongodb://127.0.0.1/yelp-camp";
+
 mongoose
-    .connect("mongodb://127.0.0.1/yelp-camp", {})
+    .connect(dbUrl)
     .then(() => {
         console.log("MONGO Connection Open!!");
     })
@@ -51,7 +49,7 @@ app.use(methodOverride("_method"));
 app.use(express.static(path.join(__dirname, 'public')))
 
 const sessionConfig = {
-    secret: 'thisshouldbeabettersecret',
+    secret: process.env.SECRET,
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -77,18 +75,6 @@ app.use((req, res, next) => {
     next()
 })
 
-app.get((req,res,next) => {
-    res.locals.success = req.flash('succes')
-    res.locals.error = req.flash('error')
-    next()
-})
-  
-app.get('/fakeuser', async(req,res)=>{
-    const user=new User({email: 'ba@gmail.com',username:'bob'});
-    const newUser = await User.register(user, 'chicken');
-    res.send(newUser);
-})
-
 app.use('/',userRoutes)
 app.use('/campgrounds', campgroundRoutes)
 app.use('/campgrounds/:id/reviews', reviewRoutes)
@@ -97,16 +83,6 @@ app.use('/campgrounds/:id/reviews', reviewRoutes)
 // for initial testing/set-up, use res.send('Hello YelpCamp')
 app.get("/", (req, res) => {
     res.render("home");
-});
-
-// haven't created makecampground view yet???
-app.get("/makecampground", async (req, res) => {
-    const camp = new Campground({
-        title: "my backyard",
-        description: "cheap camping",
-    });
-    await camp.save();
-    res.send(camp);
 });
 
 // 404 for request url that we don't recognize
