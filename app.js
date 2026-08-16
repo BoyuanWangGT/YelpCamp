@@ -55,6 +55,7 @@ app.use(express.static(path.join(__dirname, 'public')))
 app.use(sanitizeV5({ replaceWith: '_' }));
 
 const sessionConfig = {
+    store,
     name: 'session',
     secret: process.env.SECRET,
     resave: false,
