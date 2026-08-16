@@ -31,13 +31,20 @@ const sample = array => array[Math.floor(Math.random() * array.length)]
 
 const seedDB = async () => {
     await Campground.deleteMany({}); // clears all existing campground data
-    for (let i = 0; i < 50; i++) { //create 50 new campground entries 
+    for (let i = 0; i < 300; i++) { //create 300 new campground entries so nearby points cluster on the map
         const random1000 = Math.floor(Math.random() * 1000);
         const price = Math.floor(Math.random() * 20) + 10;
         const camp = new Campground({
             author: '6a6c210eb0876c126d0156f3',
             location: `${cities[random1000].city}, ${cities[random1000].state}`, // randome city state
             title: `${sample(descriptors)} ${sample(places)}`, // random combo of descriptor and place
+            geometry: {
+                type: "Point",
+                coordinates: [
+                    cities[random1000].longitude,
+                    cities[random1000].latitude,
+                ]
+            },
             images: [
                 {
                     url: 'https://res.cloudinary.com/m57bgeo7/image/upload/v1785858650/YelpCamp/gcbqjgjvga9mnq7xqafo.jpg',

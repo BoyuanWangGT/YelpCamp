@@ -1,4 +1,5 @@
 <% layout('/layouts/boilerplate') %>
+    <div id="cluster-map"></div>
     <h1>All campgrounds</h1>
 
     <% for (let campground of campgrounds) {%>
@@ -20,3 +21,20 @@
             </div>
         </div>
     <% } %>
+
+<%- "<script>" %>
+    const maptilerApiKey = "<%- process.env.MAPTILER_API_KEY %>";
+    const campgrounds = {
+        type: "FeatureCollection",
+        features: <%- JSON.stringify(
+            campgrounds.map(campground => ({
+                type: "Feature",
+                geometry: campground.geometry,
+                properties: { popUpMarkup: campground?.properties?.popUpMarkup }
+    }))
+  ) %> };
+<%- "</script>" %>
+
+<script src="/javascripts/clusterMap.js"></script>
+
+    
