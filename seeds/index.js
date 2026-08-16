@@ -9,6 +9,9 @@ require('../models/user');
 const cities = require('./cities');
 const { places, descriptors } = require('./seedHelpers');
 
+const dbUrl = process.env.DB_ULR || "mongodb://127.0.0.1/yelp-camp";
+mongoose.connect(dbUrl)
+
 //connect to mongoDB
 mongoose.connect('mongodb://127.0.0.1/yelp-camp', {}).then(() => {
     console.log("MONGO Connection Open!!")

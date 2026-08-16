@@ -27,9 +27,9 @@ app.set('query parser', 'extended');
 const userRoutes = require('./routes/users')
 const campgroundRoutes = require('./routes/campgrounds')
 const reviewRoutes = require('./routes/reviews')
-// const dbUrl = process.env.DB_URL
 
-const dbUrl = "mongodb://127.0.0.1/yelp-camp";
+const dbUrl = process.env.DB_URL || "mongodb://127.0.0.1/yelp-camp";
+mongoose.connect(dbUrl)
 
 const store = MongoStore.create({
     mongoUrl: dbUrl,
@@ -39,8 +39,6 @@ const store = MongoStore.create({
     }
 });
 
-// connect to mongoose
-mongoose.connect(dbUrl);
 const db = mongoose.connection;
 db.on("error", console.error.bind(console, "connection error:"));
 db.once("open", () => {
@@ -111,6 +109,8 @@ app.use((err, req, res, next) => {
 });
 
 // set up listening portal at 3000
-app.listen(3000, () => {
-    console.log("Serving on port 3000");
+const port = process.env.PORT || 3000 ;  // PORT will be handled by Vercel
+app.listen(port, () => {
+    console.log(`Serving on port ${port}`);
 });
+
