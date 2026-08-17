@@ -4,8 +4,17 @@ const maptilerClient = require("@maptiler/client");
 maptilerClient.config.apiKey = process.env.MAPTILER_API_KEY;
 
 module.exports.index = async (req, res) => {
-    const campgrounds = await Campground.find({});
-    res.render("campgrounds/index", { campgrounds });
+    const perPage = 12;
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const total = await Campground.countDocuments({});
+    const totalPages = Math.max(Math.ceil(total / perPage), 1);
+
+    const campgrounds = await Campground.find({})
+        .skip((page - 1) * perPage)
+        .limit(perPage);
+    const mapCampgrounds = await Campground.find({}, 'geometry title description');
+
+    res.render("campgrounds/index", { campgrounds, mapCampgrounds, page, totalPages });
 }
 
 module.exports.renderNewForm = (req, res) => {

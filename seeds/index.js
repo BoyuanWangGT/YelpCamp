@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 const Campground = require('../models/campground');
 require('../models/user');
 const cities = require('./cities');
-const { places, descriptors } = require('./seedHelpers');
+const { places, descriptors, descriptions, images } = require('./seedHelpers');
 
 const dbUrl = process.env.DB_URL || "mongodb://127.0.0.1/yelp-camp";
 mongoose.connect(dbUrl).then(() => {
@@ -33,6 +33,9 @@ db.once("open", () => {
 // generate random campground titles
 const sample = array => array[Math.floor(Math.random() * array.length)]
 
+// pick n distinct random elements from an array
+const sampleMany = (array, n) => [...array].sort(() => Math.random() - 0.5).slice(0, n)
+
 const seedDB = async () => {
     await Campground.deleteMany({}); // clears all existing campground data
     for (let i = 0; i < 50; i++) { //create 300 new campground entries so nearby points cluster on the map
@@ -49,17 +52,8 @@ const seedDB = async () => {
                     cities[random1000].latitude,
                 ]
             },
-            images: [
-                {
-                    url: 'https://res.cloudinary.com/m57bgeo7/image/upload/v1785858650/YelpCamp/gcbqjgjvga9mnq7xqafo.jpg',
-                    filename: 'YelpCamp/gcbqjgjvga9mnq7xqafo',
-                },
-                {
-                    url: 'https://res.cloudinary.com/m57bgeo7/image/upload/v1785858650/YelpCamp/jlxxlqv5a8vcrgifgfui.jpg',
-                    filename: 'YelpCamp/jlxxlqv5a8vcrgifgfui',
-                }
-            ],
-            description: 'lorem ipsum asda sdas dasd asd asd asd asd ad',
+            images: sampleMany(images, 2),
+            description: sample(descriptions),
             price
         })
         await camp.save();
