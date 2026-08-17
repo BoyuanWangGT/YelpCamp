@@ -1,6 +1,4 @@
 // populate the database with sample data for testing
-// so that I can test my app with realistic-looking entries
-
 
 if (process.env.NODE_ENV !== "production") {
     require('dotenv').config()
